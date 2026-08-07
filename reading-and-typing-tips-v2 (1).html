@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Talking In Pictures — Reading &amp; Typing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --level-color:#00947E;
+    --level-tint:#E6F7F4;
+    --ink:#2B2B2B;
+    --paper:#FAF9F6;
+    --card:#FFFFFF;
+    --muted:#6B6B6B;
+    --radius:20px;
+    --shadow:0 6px 18px rgba(0,0,0,0.08);
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family:'Atkinson Hyperlegible', sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  a.logo-link{ display:inline-flex; margin:16px 0 6px; }
+  a.logo-link img{ width:120px; }
+
+  /* ---------- Level select screen ---------- */
+  #levelSelect{
+    width:100%;
+    max-width:960px;
+    padding:0 20px 30px;
+    text-align:center;
+  }
+  #levelSelect h1{
+    font-size:clamp(24px,4vw,34px);
+    margin:0 0 4px;
+  }
+  #levelSelect p.sub{
+    color:var(--muted);
+    margin:0 0 24px;
+    font-size:18px;
+  }
+  .level-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:18px;
+  }
+  @media (max-width:640px){
+    .level-grid{ grid-template-columns:1fr; }
+  }
+  .level-card{
+    border:none;
+    border-radius:var(--radius);
+    padding:22px;
+    text-align:left;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    color:#fff;
+    font-family:inherit;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    transition:transform .15s ease;
+  }
+  .level-card:hover, .level-card:focus-visible{ transform:translateY(-3px); outline:3px solid #333; outline-offset:2px; }
+  .level-card .badge{
+    font-size:14px;
+    font-weight:700;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    opacity:.9;
+  }
+  .level-card .name{ font-size:26px; font-weight:700; }
+  .level-card .desc{ font-size:16px; line-height:1.4; opacity:.95; }
+  .level-card.jade{ background:#00947E; }
+  .level-card.green{ background:#3DA35D; }
+  .level-card.blue{ background:#2E6FE0; }
+  .level-card.red{ background:#E23E3E; }
+
+  /* ---------- Game screen ---------- */
+  #gameWrap{ display:none; width:100%; max-width:620px; padding:0 16px 24px; }
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:10px;
+  }
+  #homeBtn{
+    background:var(--card);
+    border:2px solid var(--level-color);
+    color:var(--level-color);
+    font-weight:700;
+    border-radius:999px;
+    padding:8px 16px;
+    font-size:15px;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  #levelBadge{
+    background:var(--level-color);
+    color:#fff;
+    font-weight:700;
+    border-radius:999px;
+    padding:8px 16px;
+    font-size:15px;
+  }
+
+  .progress-track{
+    height:10px;
+    border-radius:999px;
+    background:var(--level-tint);
+    overflow:hidden;
+    margin-bottom:16px;
+  }
+  .progress-fill{
+    height:100%;
+    background:var(--level-color);
+    width:0%;
+    transition:width .3s ease;
+  }
+
+  .controls{
+    display:flex;
+    gap:18px;
+    justify-content:center;
+    flex-wrap:wrap;
+    margin-bottom:14px;
+    font-size:15px;
+    color:var(--muted);
+  }
+  .controls label{ display:flex; align-items:center; gap:6px; cursor:pointer; }
+
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:24px;
+    text-align:center;
+  }
+
+  .word-display .uppercase-word{ font-size:38px; font-weight:700; letter-spacing:.02em; }
+  .word-display .lowercase-word{ font-size:18px; color:var(--muted); margin-bottom:6px; }
+
+  .initial-letter{ font-size:84px; font-weight:700; color:var(--level-color); margin:6px 0; }
+  .initial-letter.incorrect{ color:#E23E3E; }
+
+  #emojiDisplay{
+    width:190px; height:190px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:110px;
+    line-height:1;
+    background:var(--level-tint);
+    border:2px solid var(--level-tint);
+    border-radius:14px;
+    margin:8px auto 12px;
+  }
+
+  .prompt-row{ display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:12px; }
+  .prompt{ font-size:19px; }
+  #replayBtn{
+    background:var(--level-tint);
+    border:none;
+    color:var(--level-color);
+    width:38px; height:38px;
+    border-radius:50%;
+    font-size:18px;
+    cursor:pointer;
+  }
+
+  input[type="text"]{
+    font-family:inherit;
+    font-size:26px;
+    padding:12px;
+    width:180px;
+    text-align:center;
+    border:3px solid var(--level-tint);
+    border-radius:14px;
+    margin-bottom:14px;
+    outline-color:var(--level-color);
+  }
+
+  .feedback{ font-size:20px; min-height:28px; margin-bottom:6px; font-weight:700; }
+  .feedback.correct{ color:#2E9E5B; }
+  .feedback.incorrect{ color:#E23E3E; }
+
+  .symbol-output{ font-size:44px; min-height:56px; }
+
+  #timerDisplay{ font-size:14px; color:var(--muted); margin-top:6px; }
+
+  /* ---------- Overlay (round / level complete) ---------- */
+  #overlay{
+    display:none;
+    text-align:center;
+  }
+  #overlay h2{ font-size:26px; margin-bottom:4px; }
+  #overlay p.overlaySub{ color:var(--muted); margin-top:0; }
+  #summaryTable{ text-align:left; margin:16px 0; }
+  #summaryTable .row{
+    background:var(--level-tint);
+    border-radius:12px;
+    padding:10px 14px;
+    margin-bottom:8px;
+    font-size:15px;
+  }
+  .overlay-actions{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
+
+  button.action{
+    font-family:inherit;
+    font-size:17px;
+    font-weight:700;
+    padding:12px 22px;
+    border-radius:999px;
+    border:none;
+    cursor:pointer;
+    color:#fff;
+    background:var(--level-color);
+  }
+  button.action.secondary{
+    background:var(--card);
+    color:var(--level-color);
+    border:2px solid var(--level-color);
+  }
+</style>
+</head>
+<body>
+
+  <a href="https://www.talkinginpictures.co.uk" class="logo-link" target="_blank" rel="noopener">
+    <img src="https://www.talkinginpictures.co.uk/tip-logo.png" alt="Talking In Pictures Logo" />
+  </a>
+
+  <!-- ===== Level select screen ===== -->
+  <div id="levelSelect">
+    <h1>Reading &amp; Typing</h1>
+    <p class="sub">Pick a level to start</p>
+    <div class="level-grid">
+      <button class="level-card jade" onclick="chooseLevel('jade')">
+        <span class="badge">Jade Level</span>
+        <span class="name">Jade</span>
+        <span class="desc">Starting out — letter sounds and simple 3-letter words (P3–P6)</span>
+      </button>
+      <button class="level-card green" onclick="chooseLevel('green')">
+        <span class="badge">Green Level</span>
+        <span class="name">Green</span>
+        <span class="desc">Building up — short 3 &amp; 4-letter words (P6 and below)</span>
+      </button>
+      <button class="level-card blue" onclick="chooseLevel('blue')">
+        <span class="badge">Blue Level</span>
+        <span class="name">Blue</span>
+        <span class="desc">Intermediate — 5 &amp; 6-letter words (old P6–P8, up to Year 1/2)</span>
+      </button>
+      <button class="level-card red" onclick="chooseLevel('red')">
+        <span class="badge">Red Level</span>
+        <span class="name">Red</span>
+        <span class="desc">Challenge — longer words for confident readers (Year 1 up to Year 3)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== Game screen ===== -->
+  <div id="gameWrap">
+    <div class="topbar">
+      <button id="homeBtn" onclick="goHome()">&larr; Levels</button>
+      <span id="levelBadge">Jade</span>
+    </div>
+
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="controls">
+      <label><input type="checkbox" id="speechToggle" checked /> Speech</label>
+      <label><input type="checkbox" id="errorlessToggle" /> Errorless mode</label>
+    </div>
+
+    <div class="card" id="gameArea">
+      <div class="word-display">
+        <div class="uppercase-word"></div>
+        <div class="lowercase-word"></div>
+      </div>
+      <div class="initial-letter" id="initialLetter"></div>
+      <div id="emojiDisplay">🙂</div>
+      <div class="prompt-row">
+        <div class="prompt" id="prompt">&nbsp;</div>
+        <button id="replayBtn" title="Hear it again" onclick="replayPrompt()">🔊</button>
+      </div>
+      <input type="text" id="answer" maxlength="20" autofocus autocomplete="off" />
+      <div class="feedback" id="feedback"></div>
+      <div class="symbol-output" id="symbol"></div>
+      <div id="timerDisplay">Time this round: 0s</div>
+    </div>
+
+    <div class="card" id="overlay">
+      <h2 id="overlayTitle">🎉 Round complete!</h2>
+      <p class="overlaySub" id="overlaySub"></p>
+      <div id="summaryTable"></div>
+      <div class="overlay-actions" id="overlayActions"></div>
+    </div>
+  </div>
+
+<script>
+  /* ---------------- Word → emoji dictionary ----------------
+     Native Unicode emoji only (no external images / no ARASAAC),
+     so there are no licensing restrictions for commercial use. */
+  const WORD_EMOJI = {
+    apple:"🍎", ball:"⚽", cat:"🐱", dog:"🐶", egg:"🥚", fish:"🐟", goat:"🐐",
+    hat:"🎩", ice:"🧊", juice:"🧃", kite:"🪁", lion:"🦁", moon:"🌙", nest:"🪺",
+    orange:"🍊", pig:"🐷", queen:"👑", rain:"🌧️", sun:"☀️", tree:"🌳",
+    umbrella:"☂️", van:"🚐", whale:"🐳", xylophone:"🎹", yarn:"🧶", zebra:"🦓",
+
+    pen:"🖊️", cup:"☕", box:"📦", man:"🧑", fan:"🪭", bag:"👜", map:"🗺️",
+
+    bed:"🛏️", top:"🔝", web:"🕸️", run:"🏃", sit:"🪑", wet:"💧", mad:"😠", red:"🔴",
+
+    frog:"🐸", milk:"🥛", ship:"🚢", book:"📖", lamp:"💡", star:"⭐", duck:"🦆",
+
+    chair:"🪑", grape:"🍇", plant:"🌱", train:"🚂", snake:"🐍", cloud:"☁️",
+    light:"🔦", brick:"🧱", smile:"😀",
+
+    rabbit:"🐰", guitar:"🎸", button:"🔘", silver:"🥈", bridge:"🌉", castle:"🏰",
+    pencil:"✏️", market:"🛒", forest:"🌲",
+
+    picture:"🖼️", teacher:"🧑‍🏫", penguin:"🐧", printer:"🖨️", glasses:"👓",
+    balloon:"🎈", rainbow:"🌈", dolphin:"🐬", monster:"👹", hamster:"🐹",
+
+    elephant:"🐘", sandwich:"🥪", dinosaur:"🦖", notebook:"📓", hospital:"🏥",
+    football:"⚽", mountain:"⛰️", princess:"👸", airplane:"✈️",
+
+    chocolate:"🍫", pineapple:"🍍", sunflower:"🌻", butterfly:"🦋",
+    helicopter:"🚁", strawberry:"🍓", vegetables:"🥦", playground:"🛝",
+    telescope:"🔭", newspaper:"📰"
+  };
+  function emojiFor(word){ return WORD_EMOJI[word] || "❓"; }
+
+  /* ---------------- Word banks per level ---------------- */
+  const alphabetWords = ["apple","ball","cat","dog","egg","fish","goat","hat","ice","juice",
+    "kite","lion","moon","nest","orange","pig","queen","rain","sun","tree",
+    "umbrella","van","whale","xylophone","yarn","zebra"];
+
+  const jadeThree   = ["cat","dog","sun","pen","cup","box","man","fan","bag","map"];
+  const greenThree  = ["hat","pig","bed","top","web","run","sit","wet","mad","red"];
+  const greenFour   = ["frog","milk","ship","book","lamp","star","duck","nest","ball","tree"];
+  const blueFive    = ["apple","chair","grape","plant","train","snake","cloud","light","brick","smile"];
+  const blueSix     = ["rabbit","guitar","button","silver","orange","bridge","castle","pencil","market","forest"];
+  const redSeven    = ["picture","teacher","penguin","printer","glasses","balloon","rainbow","dolphin","monster","hamster"];
+  const redEight    = ["elephant","sandwich","umbrella","dinosaur","notebook","hospital","football","mountain","princess","airplane"];
+  const redNineTen  = ["chocolate","pineapple","sunflower","butterfly","helicopter","strawberry","vegetables","playground","telescope","newspaper"];
+
+  /* ---------------- Level configuration ---------------- */
+  const LEVEL_ORDER = ["jade","green","blue","red"];
+
+  const LEVELS = {
+    jade: {
+      name:"Jade",
+      color:"#00947E",
+      tint:"#E6F7F4",
+      rounds:[
+        { phase:"alphabet",   words: alphabetWords },
+        { phase:"threeLetter", words: jadeThree }
+      ]
+    },
+    green: {
+      name:"Green",
+      color:"#3DA35D",
+      tint:"#EAF7EE",
+      rounds:[
+        { phase:"threeLetter", words: greenThree },
+        { phase:"fourLetter",  words: greenFour }
+      ]
+    },
+    blue: {
+      name:"Blue",
+      color:"#2E6FE0",
+      tint:"#EAF1FE",
+      rounds:[
+        { phase:"fiveLetter", words: blueFive },
+        { phase:"sixLetter",  words: blueSix }
+      ]
+    },
+    red: {
+      name:"Red",
+      color:"#E23E3E",
+      tint:"#FDEAEA",
+      rounds:[
+        { phase:"sevenLetter", words: redSeven },
+        { phase:"eightLetter", words: redEight },
+        { phase:"nineTenLetter", words: redNineTen }
+      ]
+    }
+  };
+
+  /* ---------------- Element refs ---------------- */
+  const levelSelectEl = document.getElementById("levelSelect");
+  const gameWrapEl    = document.getElementById("gameWrap");
+  const gameArea      = document.getElementById("gameArea");
+  const overlay       = document.getElementById("overlay");
+  const overlayTitle  = document.getElementById("overlayTitle");
+  const overlaySub    = document.getElementById("overlaySub");
+  const overlayActions= document.getElementById("overlayActions");
+  const summaryTable  = document.getElementById("summaryTable");
+  const levelBadge    = document.getElementById("levelBadge");
+  const progressFill  = document.getElementById("progressFill");
+
+  const emojiDisplay = document.getElementById("emojiDisplay");
+  const feedbackEl = document.getElementById("feedback");
+  const answerEl = document.getElementById("answer");
+  const symbolEl = document.getElementById("symbol");
+  const uppercaseEl = document.querySelector(".uppercase-word");
+  const lowercaseEl = document.querySelector(".lowercase-word");
+  const initialEl = document.getElementById("initialLetter");
+  const promptEl = document.getElementById("prompt");
+  const speechToggle = document.getElementById("speechToggle");
+  const errorlessToggle = document.getElementById("errorlessToggle");
+  const timerDisplay = document.getElementById("timerDisplay");
+
+  /* ---------------- State ---------------- */
+  let currentLevelKey = null;
+  let currentRoundIndex = 0;
+  let validWordList = [];
+  let current = 0;
+  let phase = "";
+  let correctCount = 0;
+  let totalCount = 0;
+  let startTime = 0;
+  let timerInterval;
+  let lastSpoken = "";
+
+  /* ---------------- Navigation ---------------- */
+  function chooseLevel(key){
+    currentLevelKey = key;
+    currentRoundIndex = 0;
+    applyLevelTheme(key);
+    levelSelectEl.style.display = "none";
+    gameWrapEl.style.display = "block";
+    startRound();
+  }
+
+  function goHome(){
+    clearInterval(timerInterval);
+    window.speechSynthesis.cancel();
+    gameWrapEl.style.display = "none";
+    overlay.style.display = "none";
+    gameArea.style.display = "block";
+    levelSelectEl.style.display = "block";
+  }
+
+  function applyLevelTheme(key){
+    const lvl = LEVELS[key];
+    document.documentElement.style.setProperty("--level-color", lvl.color);
+    document.documentElement.style.setProperty("--level-tint", lvl.tint);
+    levelBadge.textContent = lvl.name;
+    levelBadge.style.background = lvl.color;
+  }
+
+  /* ---------------- Speech ---------------- */
+  function speakPrompt(text){
+    lastSpoken = text;
+    if (!speechToggle.checked) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  }
+  function replayPrompt(){
+    if (!lastSpoken) return;
+    const utterance = new SpeechSynthesisUtterance(lastSpoken);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  }
+
+  /* ---------------- Display helpers ---------------- */
+  function updateDisplays(word, incorrect = false){
+    uppercaseEl.textContent = word.toUpperCase();
+    lowercaseEl.textContent = word.toLowerCase();
+    initialEl.textContent = word[0].toUpperCase();
+    initialEl.className = incorrect ? "initial-letter incorrect" : "initial-letter";
+  }
+
+  function updateTimerDisplay(){
+    const seconds = Math.floor((Date.now() - startTime) / 1000);
+    timerDisplay.textContent = `Time this round: ${seconds}s`;
+  }
+  function startTimerLoop(){
+    clearInterval(timerInterval);
+    timerInterval = setInterval(updateTimerDisplay, 1000);
+  }
+
+  function updateProgress(){
+    const pct = validWordList.length ? Math.round((current / validWordList.length) * 100) : 0;
+    progressFill.style.width = pct + "%";
+  }
+
+  /* ---------------- Round flow ---------------- */
+  function startRound(){
+    const lvl = LEVELS[currentLevelKey];
+    const roundDef = lvl.rounds[currentRoundIndex];
+    phase = roundDef.phase;
+    current = 0;
+    correctCount = 0;
+    totalCount = 0;
+    overlay.style.display = "none";
+    gameArea.style.display = "block";
+    progressFill.style.width = "0%";
+    preload(roundDef.words);
+  }
+
+  function preload(words){
+    validWordList = words.map(word => ({ word, letter: word[0], emoji: emojiFor(word) }));
+    startTime = Date.now();
+    startTimerLoop();
+    loadWord(0);
+  }
+
+  function loadWord(index){
+    if (index >= validWordList.length){
+      clearInterval(timerInterval);
+      finishRound();
+      return;
+    }
+    current = index;
+    updateProgress();
+    const entry = validWordList[index];
+    updateDisplays(entry.word);
+    emojiDisplay.textContent = entry.emoji;
+    feedbackEl.textContent = "";
+    feedbackEl.className = "feedback";
+    symbolEl.textContent = "";
+    answerEl.value = "";
+    answerEl.focus();
+
+    if (phase === "alphabet"){
+      promptEl.textContent = `What letter does ${entry.word.toUpperCase()} begin with?`;
+      speakPrompt(promptEl.textContent);
+    } else {
+      promptEl.textContent = `Type the word: ${entry.word}`;
+      speakPrompt(`Type the word ${entry.word}`);
+    }
+  }
+
+  answerEl.addEventListener("input", () => {
+    const entry = validWordList[current];
+    const typed = answerEl.value.toLowerCase();
+
+    if (errorlessToggle.checked){
+      const target = phase === "alphabet" ? entry.letter : entry.word.slice(0, typed.length);
+      if (typed !== target){
+        answerEl.value = typed.slice(0, typed.length - 1);
+        return;
+      }
+    }
+
+    const isMatch = (phase === "alphabet" && typed === entry.letter) ||
+                     (phase !== "alphabet" && typed === entry.word);
+    const isFullLength = typed.length === (phase === "alphabet" ? 1 : entry.word.length);
+
+    if (isMatch){
+      correctCount++; totalCount++;
+      feedbackEl.textContent = "✅ Well done!";
+      feedbackEl.className = "feedback correct";
+      symbolEl.textContent = entry.word + " = ✅";
+      setTimeout(() => loadWord(current + 1), 1300);
+    } else if (isFullLength){
+      totalCount++;
+      feedbackEl.textContent = "❌ Try again";
+      feedbackEl.className = "feedback incorrect";
+      updateDisplays(entry.word, true);
+    } else {
+      feedbackEl.textContent = "";
+      feedbackEl.className = "feedback";
+      updateDisplays(entry.word);
+    }
+  });
+
+  /* ---------------- End of round / level ---------------- */
+  function finishRound(){
+    const lvl = LEVELS[currentLevelKey];
+    const isLastRoundInLevel = currentRoundIndex >= lvl.rounds.length - 1;
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const acc = totalCount ? Math.round((correctCount / totalCount) * 100) : 0;
+
+    gameArea.style.display = "none";
+    overlay.style.display = "block";
+
+    summaryTable.innerHTML = `<div class="row"><strong>Score:</strong> ${correctCount}/${totalCount} &nbsp; <strong>Accuracy:</strong> ${acc}% &nbsp; <strong>Time:</strong> ${elapsed}s</div>`;
+
+    overlayActions.innerHTML = "";
+
+    if (!isLastRoundInLevel){
+      overlayTitle.textContent = "🎉 Round complete!";
+      overlaySub.textContent = `${lvl.name} Level — round ${currentRoundIndex + 1} of ${lvl.rounds.length}`;
+      addOverlayButton("Continue", false, () => {
+        currentRoundIndex++;
+        startRound();
+      });
+      addOverlayButton("Redo this round", true, () => startRound());
+    } else {
+      overlayTitle.textContent = `🏆 ${lvl.name} Level complete!`;
+      const nextIdx = LEVEL_ORDER.indexOf(currentLevelKey) + 1;
+      const nextKey = LEVEL_ORDER[nextIdx];
+      if (nextKey){
+        overlaySub.textContent = `Great work! Ready to try ${LEVELS[nextKey].name} Level?`;
+        addOverlayButton(`Move up to ${LEVELS[nextKey].name}`, false, () => chooseLevel(nextKey));
+      } else {
+        overlaySub.textContent = "You've completed every level. Amazing reading!";
+      }
+      addOverlayButton("Redo " + lvl.name, true, () => {
+        currentRoundIndex = 0;
+        startRound();
+      });
+      addOverlayButton("Choose a level", true, goHome);
+    }
+  }
+
+  function addOverlayButton(label, secondary, onClick){
+    const btn = document.createElement("button");
+    btn.className = "action" + (secondary ? " secondary" : "");
+    btn.textContent = label;
+    btn.onclick = onClick;
+    overlayActions.appendChild(btn);
+  }
+</script>
+</body>
+</html>
